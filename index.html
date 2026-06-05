@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Aspect Ratio & Visualizer</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --panel-bg: #ffffff;
+            --primary: #2563eb;
+            --text-main: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 40px 20px;
+        }
+
+        .wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2rem;
+            color: var(--primary);
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        /* Bahagian Visualizer */
+        .visualizer-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            color: white;
+            min-height: 300px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .preview-box {
+            background: rgba(37, 99, 235, 0.3);
+            border: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            max-width: 100%;
+            max-height: 250px;
+        }
+
+        .preview-text {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #93c5fd;
+            text-align: center;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <h1>📐 Frontend Aspect Ratio Calculator</h1>
+    
+    <div class="grid-container">
+        <div class="panel">
+            <div class="input-group">
+                <label for="ratioSelect">Pilih Aspect Ratio:</label>
+                <select id="ratioSelect" onchange="updateByWidth()">
+                    <option value="16:9">16:9 (Widescreen Video/Skrin)</option>
+                    <option value="4:3">4:3 (Klasik / Monitor Lama)</option>
+                    <option value="1:1">1:1 (Square / Instagram Post)</option>
+                    <option value="21:9">21:9 (Ultra-wide Monitor)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="widthInput">Width / Lebar (px):</label>
+                <input type="number" id="widthInput" value="1920" oninput="updateByWidth()">
+            </div>
+
+            <div class="input-group">
+                <label for="heightInput">Height / Tinggi (px):</label>
+                <input type="number" id="heightInput" value="1080" oninput="updateByHeight()">
+            </div>
+        </div>
+
+        <div class="panel visualizer-panel">
+            <label style="color: #94a3b8; position: absolute; top: 15px; left: 15px;">Live UI Visualizer:</label>
+            <div class="preview-box" id="previewBox" style="width: 100%; height: 140px;">
+                <div class="preview-text" id="previewText">1920 x 1080<br>(16:9)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function getRatios() {
+        const ratioStr = document.getElementById('ratioSelect').value;
+        const parts = ratioStr.split(':');
+        return {
+            wRatio: parseInt(parts[0]),
+            hRatio: parseInt(parts[1])
+        };
+    }
+
+    // Fungsi apabila pengguna tukar nilai Lebar (Width)
+    function updateByWidth() {
+        const width = parseFloat(document.getElementById('widthInput').value) || 0;
+        const ratios = getRatios();
+        
+        // Formula matematik mengira tinggi berdasarkan lebar
+        const calculatedHeight = Math.round((width / ratios.wRatio) * ratios.hRatio);
+        document.getElementById('heightInput').value = calculatedHeight;
+        
+        updateVisualizer(width, calculatedHeight);
+    }
+
+    // Fungsi apabila pengguna tukar nilai Tinggi (Height)
+    function updateByHeight() {
+        const height = parseFloat(document.getElementById('heightInput').value) || 0;
+        const ratios = getRatios();
+        
+        // Formula matematik mengira lebar berdasarkan tinggi
+        const calculatedWidth = Math.round((height / ratios.hRatio) * ratios.wRatio);
+        document.getElementById('widthInput').value = calculatedWidth;
+        
+        updateVisualizer(calculatedWidth, height);
+    }
+
+    // Fungsi mengubah saiz kotak div secara dinamik
+    function updateVisualizer(w, h) {
+        const previewBox = document.getElementById('previewBox');
+        const previewText = document.getElementById('previewText');
+        const ratioStr = document.getElementById('ratioSelect').value;
+
+        previewText.innerHTML = `${w} x ${h} <br> (${ratioStr})`;
+
+        // Mengekalkan skala kotak pratonton supaya tidak terlebih skrin panel
+        const ratios = getRatios();
+        const maxDisplayHeight = 200; // had tinggi maksima kotak div preview
+        
+        const displayHeight = maxDisplayHeight;
+        const displayWidth = (maxDisplayHeight / ratios.hRatio) * ratios.wRatio;
+
+        // Tukar gaya css element secara langsung menggunakan DOM manipulation
+        previewBox.style.height = displayHeight + 'px';
+        previewBox.style.width = displayWidth + 'px';
+    }
+
+    // Jalankan pengiraan pertama kali semasa skrin dimuatkan
+    window.onload = updateByWidth;
+</script>
+
+</body>
+</html>
